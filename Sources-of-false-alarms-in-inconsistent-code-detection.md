@@ -42,4 +42,34 @@ the following:
 Here, we can see that the check in the last line (r1==null) has introduced an inconsistency
 with the fact that we have de-referenced r1 in the line before (by calling pop).
  
+### Alarms from finally blocks
 
+Exception handling is the most frequent source of false alarms. First, finally blocks in the source code get copied to several locations in the byte code. That is, if we find an inconsistency in the bytecode we have to check if there is another copy of that code that is not inconsistent and suppress the alarm accordingly. Secondly, some exception handling code generates unreachable bytecode (depending on the compiler). Here is an example:
+
+    public void finallyTest(Object o) {
+      try (FileReader fileRead = new FileReader("");){
+        fileRead.ready();					
+      } catch (Throwable e) {  }
+    }
+
+The procedure above is a simple try-with-resources that should not have any inconsistencies. However, if we look at the jimple code, we find the following:
+
+       java.lang.Object r1;
+       java.lang.Throwable r2, r3, $r5, $r6, $r7, $r8, $r9, r11, r12;
+       java.io.FileReader $r4, r10;
+       java.lang.NullPointerException r13;
+       r1 := @parameter0: java.lang.Object;
+     label01:
+       $r4 = new java.io.FileReader;
+       specialinvoke $r4.<java.io.FileReader: void <init>(java.lang.String)>("");
+       r10 = $r4;
+     label02:
+       virtualinvoke r10.<java.io.FileReader: boolean ready()>();
+     label03:
+       if r10 == null goto label16;
+       if null == null goto label07;
+     ...
+
+Here, the conditional in the last line (null == null) has introduced an inconsistency that has no matching inconsistency in the source code.
+
+ 
